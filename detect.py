@@ -19,7 +19,7 @@ def arguments():
     source.add_argument("--video", type=Path, help="input video")
     source.add_argument("--camera", type=int, default=None, help="camera index (default: 0)")
     parser.add_argument("--output", type=Path, help="output image or video path")
-    parser.add_argument("--score", type=float, default=0.9, help="confidence threshold (default: 0.9)")
+    parser.add_argument("--score", type=float, default=0.8, help="confidence threshold (default: 0.8)")
     parser.add_argument("--show", action="store_true", help="show the image or video while processing")
     args = parser.parse_args()
     if not 0 <= args.score <= 1:

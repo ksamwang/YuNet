@@ -8,12 +8,13 @@
 
 `POST /detect`
 
-请求使用 `multipart/form-data`，包含一个必填的 `file` 字段，其内容为需要检测的图片。单个文件最多 **10 MiB**，图片解码后最多 **2000 万像素**。接口使用默认置信度阈值 0.9，支持多人脸检测。
+请求使用 `multipart/form-data`，包含一个必填的 `file` 字段，其内容为需要检测的图片。单个文件最多 **10 MiB**，图片解码后最多 **2000 万像素**。接口支持多人脸检测，可选查询参数 `score` 为置信度阈值，范围 0 到 1，默认为 **0.8**。阈值降低可能增加误检；如需沿用原先阈值可设置 `score=0.9`。
 
 Linux / macOS 示例：
 
 ```bash
 curl -X POST -F 'file=@/path/to/photo.jpg' http://127.0.0.1:8000/detect
+curl -X POST -F 'file=@/path/to/photo.jpg' 'http://127.0.0.1:8000/detect?score=0.9'
 ```
 
 Windows PowerShell 示例：

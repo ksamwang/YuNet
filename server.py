@@ -6,7 +6,7 @@ from threading import Lock
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -24,7 +24,7 @@ detector_lock = Lock()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global detector
-    detector = cv2.FaceDetectorYN.create(str(MODEL), "", (320, 320), 0.9, 0.3, 5000)
+    detector = cv2.FaceDetectorYN.create(str(MODEL), "", (320, 320), 0.8, 0.3, 5000)
     yield
     detector = None
 
@@ -35,7 +35,8 @@ app = FastAPI(
     description=(
         "上传图片，返回 YuNet 检测到的人脸框及置信度。"
         "坐标以 OpenCV 解码后的图像左上角为原点，单位为像素。"
-        "默认置信度阈值为 0.9，使用原图和缩放图检测；应用不持久保存图片，上传时框架可能使用临时文件。"
+        "默认置信度阈值为 0.8，可通过 score 参数调整；使用原图和缩放图检测。"
+        "应用不持久保存图片，上传时框架可能使用临时文件。"
     ),
     docs_url=None,
     lifespan=lifespan,
@@ -79,7 +80,7 @@ def health():
     return {"status": "ok"}
 
 
-def detect_image(content: bytes) -> DetectionResult:
+def detect_image(content: bytes, score: float) -> DetectionResult:
     try:
         image = cv2.imdecode(np.frombuffer(content, dtype=np.uint8), cv2.IMREAD_COLOR)
     except cv2.error:
@@ -91,6 +92,7 @@ def detect_image(content: bytes) -> DetectionResult:
         raise HTTPException(status_code=413, detail="Image exceeds 20 megapixels")
     # FaceDetectorYN's input size is mutable; serialize the full multi-scale pass.
     with detector_lock:
+        detector.setScoreThreshold(score)
         found = detect_faces(detector, image)
     faces = []
     if found:
@@ -113,6 +115,7 @@ def detect_image(content: bytes) -> DetectionResult:
     description=(
         "以 `multipart/form-data` 格式上传一张图片，字段名为 `file`。"
         "上传文件不超过 10 MiB，解码后不超过 2000 万像素。"
+        "通过查询参数 `score` 设置置信度阈值，默认 0.8，较低阈值可能增加误检。"
         "返回的矩形框已经限制在图片范围内，右下角为 `(x + width, y + height)`。"
         "如果图片没有人脸，`faces` 返回空数组。"
     ),
@@ -129,11 +132,14 @@ def detect_image(content: bytes) -> DetectionResult:
         422: {"description": "缺少 file 字段或请求格式无效"},
     },
 )
-async def detect(file: UploadFile = File(..., description="需要检测的图片文件，最大 10 MiB")):
+async def detect(
+    file: UploadFile = File(..., description="需要检测的图片文件，最大 10 MiB"),
+    score: float = Query(0.8, ge=0, le=1, description="检测置信度阈值；降低可能增加误检"),
+):
     try:
         content = await file.read(MAX_UPLOAD_BYTES + 1)
     finally:
         await file.close()
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Image upload exceeds 10 MiB")
-    return await run_in_threadpool(detect_image, content)
+    return await run_in_threadpool(detect_image, content, score)

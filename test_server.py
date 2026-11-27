@@ -1,6 +1,7 @@
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -48,6 +49,29 @@ class ServerTests(unittest.TestCase):
     def test_upload_limit(self):
         response = self.client.post("/detect", files={"file": ("large.bin", b"x" * (10 * 1024 * 1024 + 1))})
         self.assertEqual(response.status_code, 413)
+
+    def test_score_parameter_is_applied_per_request(self):
+        class Detector:
+            def __init__(self):
+                self.thresholds = []
+
+            def setScoreThreshold(self, value):
+                self.thresholds.append(value)
+
+            def setInputSize(self, size):
+                pass
+
+            def detect(self, image):
+                return 1, None
+
+        detector = Detector()
+        files = {"file": ("blank.png", self.blank, "image/png")}
+        with patch("server.detector", detector):
+            self.assertEqual(self.client.post("/detect", files=files).status_code, 200)
+            self.assertEqual(self.client.post("/detect?score=0.9", files=files).status_code, 200)
+            self.assertEqual(self.client.post("/detect?score=1.1", files=files).status_code, 422)
+            self.assertEqual(self.client.post("/detect?score=-0.1", files=files).status_code, 422)
+        self.assertEqual(detector.thresholds, [0.8, 0.9])
 
     def test_concurrent_different_sizes(self):
         def request(size):
