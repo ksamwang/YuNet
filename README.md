@@ -84,4 +84,4 @@ cd E:\AIDEV\YuNet
 
 视频默认保存为 MP4；`--show` 可预览并按 `Q` 或 `Esc` 提前结束。输出视频不包含原视频音轨。如需检测较难识别的人脸，可尝试添加 `--score 0.7`；默认阈值为 0.8，阈值降低可能增加误检。
 
-模型来自 [OpenCV Zoo YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)，其许可证见 `models/LICENSE`。可通过 `python detect.py --help` 查看 CLI 参数。
+模型来自 [OpenCV Zoo YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)，其许可证见 `models/LICENSE`。首页人像示例来自 [Pexels](https://www.pexels.com/photo/220453/)，使用条件参见 [Pexels 许可说明](https://www.pexels.com/license/)。可通过 `python detect.py --help` 查看 CLI 参数。

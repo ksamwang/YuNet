@@ -35,6 +35,8 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(home.status_code, 200)
         self.assertIn("免费人脸检测", home.text)
         self.assertIn('href="./openapi"', home.text)
+        self.assertIn('src="./assets/demo-portrait.jpg"', home.text)
+        self.assertEqual(self.client.get("/assets/demo-portrait.jpg").status_code, 200)
         page = self.client.get("/openapi")
         self.assertEqual(page.status_code, 200)
         self.assertIn("/openapi.json", page.text)
@@ -53,6 +55,18 @@ class ServerTests(unittest.TestCase):
     def test_upload_limit(self):
         response = self.client.post("/detect", files={"file": ("large.bin", b"x" * (10 * 1024 * 1024 + 1))})
         self.assertEqual(response.status_code, 413)
+
+    def test_homepage_example_matches_detection(self):
+        image = self.client.get("/assets/demo-portrait.jpg")
+        response = self.client.post("/detect", files={"file": ("example.jpg", image.content, "image/jpeg")})
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual((result["image_width"], result["image_height"]), (1200, 1800))
+        self.assertEqual(len(result["faces"]), 1)
+        face = result["faces"][0]
+        for key, expected in {"x": 347, "y": 445, "width": 486, "height": 656}.items():
+            self.assertAlmostEqual(face[key], expected, delta=30)
+        self.assertAlmostEqual(face["confidence"], 0.9424, delta=0.03)
 
     def test_score_parameter_is_applied_per_request(self):
         class Detector:

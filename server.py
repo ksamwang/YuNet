@@ -42,6 +42,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.mount("/static/swagger-ui", StaticFiles(directory=Path(__file__).resolve().parent / "static" / "swagger-ui"), name="swagger-ui")
+app.mount("/assets", StaticFiles(directory=Path(__file__).resolve().parent / "static" / "assets"), name="assets")
 
 
 @app.get("/", include_in_schema=False)
