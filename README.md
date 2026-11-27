@@ -2,6 +2,8 @@
 
 使用 OpenCV YuNet 在本地检测人脸。提供图片上传 HTTP 接口和 Docker 部署，也可以在本地通过命令行处理图片、视频和摄像头。
 
+体验地址：[https://api.face.tapai.top:8443](https://api.face.tapai.top:8443)
+
 ## HTTP 接口
 
 `POST /detect` 接收 `multipart/form-data` 图片文件，字段名为 `file`。返回示例（坐标仅为示意）：
