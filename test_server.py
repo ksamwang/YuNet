@@ -1,0 +1,63 @@
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import cv2
+import numpy as np
+from fastapi.testclient import TestClient
+
+from server import app
+
+
+class ServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.client = TestClient(app)
+        cls.client.__enter__()
+        ok, data = cv2.imencode(".png", np.zeros((200, 300, 3), dtype=np.uint8))
+        assert ok
+        cls.blank = data.tobytes()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.client.__exit__(None, None, None)
+
+    def test_blank_and_invalid_images(self):
+        response = self.client.post("/detect", files={"file": ("blank.png", self.blank, "image/png")})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"image_width": 300, "image_height": 200, "faces": []})
+        self.assertEqual(self.client.post("/detect", files={"file": ("bad.jpg", b"bad", "image/jpeg")}).status_code, 400)
+        self.assertEqual(self.client.post("/detect").status_code, 422)
+
+    def test_upload_limit(self):
+        response = self.client.post("/detect", files={"file": ("large.bin", b"x" * (10 * 1024 * 1024 + 1))})
+        self.assertEqual(response.status_code, 413)
+
+    def test_concurrent_different_sizes(self):
+        def request(size):
+            w, h = size
+            _, image = cv2.imencode(".png", np.zeros((h, w, 3), dtype=np.uint8))
+            return self.client.post("/detect", files={"file": ("blank.png", image.tobytes())}).json()
+        sizes = [(120, 200), (300, 100)] * 5
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            results = list(pool.map(request, sizes))
+        self.assertEqual([(r["image_width"], r["image_height"]) for r in results], sizes)
+        self.assertTrue(all(not r["faces"] for r in results))
+
+    def test_local_sample_if_available(self):
+        sample = Path(__file__).parent / "samples" / "lena.jpg"
+        if not sample.exists():
+            self.skipTest("local sample is not included in the repository")
+        response = self.client.post("/detect", files={"file": ("lena.jpg", sample.read_bytes())})
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertGreaterEqual(len(result["faces"]), 1)
+        for face in result["faces"]:
+            self.assertGreater(face["width"], 0)
+            self.assertGreater(face["height"], 0)
+            self.assertLessEqual(face["x"] + face["width"], result["image_width"])
+            self.assertLessEqual(face["y"] + face["height"], result["image_height"])
+
+
+if __name__ == "__main__":
+    unittest.main()
