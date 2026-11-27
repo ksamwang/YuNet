@@ -6,6 +6,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from face_detection import detect_faces
 
 ROOT = Path(__file__).resolve().parent
 MODEL = ROOT / "models" / "face_detection_yunet_2023mar.onnx"
@@ -29,10 +30,8 @@ def arguments():
 
 
 def annotate(detector, frame):
-    height, width = frame.shape[:2]
-    detector.setInputSize((width, height))
-    _, faces = detector.detect(frame)
-    if faces is None:
+    faces = detect_faces(detector, frame)
+    if not faces:
         return 0
     colors = [(255, 0, 0), (0, 0, 255), (0, 255, 0), (255, 0, 255), (0, 255, 255)]
     for face in faces:

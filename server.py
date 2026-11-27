@@ -12,6 +12,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
+from face_detection import detect_faces
 
 MODEL = Path(__file__).resolve().parent / "models" / "face_detection_yunet_2023mar.onnx"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -34,7 +35,7 @@ app = FastAPI(
     description=(
         "上传图片，返回 YuNet 检测到的人脸框及置信度。"
         "坐标以 OpenCV 解码后的图像左上角为原点，单位为像素。"
-        "默认置信度阈值为 0.9；应用不持久保存图片，上传时框架可能使用临时文件。"
+        "默认置信度阈值为 0.9，使用原图和缩放图检测；应用不持久保存图片，上传时框架可能使用临时文件。"
     ),
     docs_url=None,
     lifespan=lifespan,
@@ -88,12 +89,11 @@ def detect_image(content: bytes) -> DetectionResult:
     height, width = image.shape[:2]
     if height * width > MAX_PIXELS:
         raise HTTPException(status_code=413, detail="Image exceeds 20 megapixels")
-    # FaceDetectorYN's input size is mutable; serialize each size/detect pair.
+    # FaceDetectorYN's input size is mutable; serialize the full multi-scale pass.
     with detector_lock:
-        detector.setInputSize((width, height))
-        _, found = detector.detect(image)
+        found = detect_faces(detector, image)
     faces = []
-    if found is not None:
+    if found:
         for face in found:
             x, y, w, h = (float(v) for v in face[:4])
             x0 = max(0, min(width, floor(x)))

@@ -43,7 +43,7 @@ curl.exe -X POST -F "file=@D:\照片\合影.jpg" http://127.0.0.1:8000/detect
 | `faces[].width` / `faces[].height` | 整数 | 人脸框宽度和高度，单位为像素 |
 | `faces[].confidence` | 数字 | 检测置信度，范围为 0 到 1 |
 
-坐标以解码后图片的左上角为原点，横坐标向右、纵坐标向下递增。矩形框经过边界裁剪；右下边界为 `x + width`、`y + height`，可按 `image[y:y+height, x:x+width]` 裁剪。
+坐标以解码后图片的左上角为原点，横坐标向右、纵坐标向下递增。矩形框经过边界裁剪；右下边界为 `x + width`、`y + height`，可按 `image[y:y+height, x:x+width]` 裁剪。长边超过 480 像素时还会对缩放图进行一次检测，并与原图检测结果去重；返回的坐标始终对应原图。
 
 常见错误：
 
