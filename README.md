@@ -24,7 +24,7 @@
 curl.exe -X POST -F "file=@D:\照片\合影.jpg" http://127.0.0.1:8000/detect
 ```
 
-访问 `http://127.0.0.1:8000/openapi` 可使用交互式接口文档，也可在页面中上传图片测试；`/docs` 保留为跳转入口，OpenAPI JSON 位于 `/openapi.json`。文档页面所需的 Swagger UI 资源随服务提供，使用时无需连接外部 CDN。详细说明参见 [接口文档](docs/API.md)。当前服务没有身份验证；如需对外提供服务，请在部署时配置访问控制和 HTTPS。
+访问 `http://127.0.0.1:8000/` 可查看服务首页，通过首页进入交互式接口文档。也可直接访问 `http://127.0.0.1:8000/openapi`，在文档页面上传图片测试；`/docs` 保留为跳转入口，OpenAPI JSON 位于 `/openapi.json`。文档页面所需的 Swagger UI 资源随服务提供，使用时无需连接外部 CDN。详细说明参见 [接口文档](docs/API.md)。当前服务没有身份验证；如需对外提供服务，请在部署时配置访问控制和 HTTPS。
 
 ## Docker 部署
 

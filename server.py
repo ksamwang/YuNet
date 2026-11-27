@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -42,6 +42,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.mount("/static/swagger-ui", StaticFiles(directory=Path(__file__).resolve().parent / "static" / "swagger-ui"), name="swagger-ui")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(Path(__file__).resolve().parent / "static" / "index.html")
 
 
 @app.get("/openapi", include_in_schema=False)

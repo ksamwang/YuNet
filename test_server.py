@@ -31,6 +31,10 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.client.post("/detect").status_code, 422)
 
     def test_documentation_and_schema(self):
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn("免费人脸检测", home.text)
+        self.assertIn('href="./openapi"', home.text)
         page = self.client.get("/openapi")
         self.assertEqual(page.status_code, 200)
         self.assertIn("/openapi.json", page.text)
