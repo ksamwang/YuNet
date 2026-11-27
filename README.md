@@ -36,6 +36,8 @@ docker compose up -d --build
 
 服务默认仅绑定部署机器的 `127.0.0.1:8000`。需要供其他机器访问时，按环境调整 `compose.yaml` 的端口映射并配置访问控制。停止服务使用 `docker compose down`。
 
+完整步骤、访问方式、端口配置、更新和排障见 [Docker 部署文档](docs/DOCKER.md)。
+
 ## 本机开发
 
 需要 Python 3.12：
