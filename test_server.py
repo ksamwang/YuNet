@@ -29,6 +29,22 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.client.post("/detect", files={"file": ("bad.jpg", b"bad", "image/jpeg")}).status_code, 400)
         self.assertEqual(self.client.post("/detect").status_code, 422)
 
+    def test_documentation_and_schema(self):
+        page = self.client.get("/openapi")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("/openapi.json", page.text)
+        self.assertIn("/static/swagger-ui/swagger-ui-bundle.js", page.text)
+        self.assertNotIn("cdn.jsdelivr.net", page.text)
+        self.assertEqual(self.client.get("/static/swagger-ui/swagger-ui-bundle.js").status_code, 200)
+        self.assertEqual(self.client.get("/static/swagger-ui/swagger-ui.css").status_code, 200)
+        self.assertEqual(self.client.get("/docs", follow_redirects=False).headers["location"], "/openapi")
+        spec = self.client.get("/openapi.json").json()
+        self.assertIn("/detect", spec["paths"])
+        self.assertIn("/health", spec["paths"])
+        self.assertIn("multipart/form-data", spec["paths"]["/detect"]["post"]["requestBody"]["content"])
+        self.assertTrue({"200", "400", "413", "422"} <= set(spec["paths"]["/detect"]["post"]["responses"]))
+        self.assertIn("width", spec["components"]["schemas"]["Face"]["properties"])
+
     def test_upload_limit(self):
         response = self.client.post("/detect", files={"file": ("large.bin", b"x" * (10 * 1024 * 1024 + 1))})
         self.assertEqual(response.status_code, 413)
